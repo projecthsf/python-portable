@@ -1,0 +1,117 @@
+<idea-plugin>
+    <id>io.genai.python</id>
+    <name>Python Portable</name>
+    <version>0.1.0</version>
+    <vendor url="https://genai.io.vn/" email="contact@genai.io.vn">GenAI</vendor>
+
+    <description><![CDATA[
+        <p><b>Run Python in IntelliJ IDEA with zero setup — no install required.</b> Python
+        Portable is for the moment you're working in IntelliJ IDEA and just need to run a quick
+        <code>.py</code> script: it downloads a self-contained Python for you and runs the file in
+        one click. No system Python, no separate IDE.</p>
+        <ul>
+          <li><b>Portable Python</b> — download a self-contained CPython from inside the IDE
+              (astral's python-build-standalone, the same builds <code>uv</code> uses). Stored
+              under <code>~/.python-portable</code>; pick any version.</li>
+          <li><b>Run with one click</b> — a green ▶ gutter marker and right-click ▸ Run execute
+              your <code>.py</code> file with the portable interpreter. Environment-variables field
+              included for quick scripts.</li>
+          <li><b>Syntax highlighting</b> — for <code>.py</code> files (keywords, strings incl.
+              f/triple-quoted, comments, numbers), even without a language server.</li>
+          <li><b>Code intelligence (optional)</b> — completion, go-to-definition, hover docs and
+              error highlighting via <b>pylsp</b> (python-lsp-server), pip-installed onto your
+              portable interpreter and bridged with the free <b>LSP4IJ</b> plugin. Fully offline;
+              no Node.js.</li>
+          <li><b>Run pip</b> — <code>pip install</code> / <code>list</code> / <code>freeze</code>
+              in a console, no system Python required.</li>
+          <li><b>Install requirements with venv</b> — one click creates a virtualenv with the
+              portable Python, sets it as the interpreter, and runs
+              <code>pip install -r requirements.txt</code>. The usual project setup, done for you.</li>
+        </ul>
+        <p>Not a replacement for PyCharm or the official Python plugin — it's the lightweight
+        "just run a script" option. Where the official Python support owns <code>.py</code>, this
+        plugin steps aside.</p>
+    ]]></description>
+
+    <change-notes><![CDATA[
+        <b>0.1.0</b>
+        <ul>
+          <li>Initial release.</li>
+          <li>Download a self-contained portable Python from inside the IDE (python-build-standalone).</li>
+          <li>Run a .py file with the portable interpreter (gutter ▶ / right-click), with an
+              Environment variables field.</li>
+          <li>Optional pylsp code intelligence via LSP4IJ (one-click setup), lexer-based syntax
+              highlighting, and a pip runner.</li>
+          <li>One-click <b>Install Requirements with venv</b>: create a virtualenv + run
+              <code>pip install -r requirements.txt</code>, and use it as the interpreter.</li>
+        </ul>
+    ]]></change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+
+    <!-- Optional: Python code intelligence via LSP4IJ + pylsp. Loads only when LSP4IJ is
+         installed, so the core plugin (run a .py file, highlighting, portable interpreters) stays
+         dependency-free and works on every IDE. -->
+    <depends optional="true" config-file="lsp.xml">com.redhat.devtools.lsp4ij</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <sdkType implementation="io.genai.python.sdk.PySdkType"/>
+
+        <!-- File type + highlighting. No `extensions=` on purpose: we must NOT statically claim
+             .py, or we would clash with the official Python plugin. The .py extension is bound at
+             runtime, only where no official Python support exists — see PyLanguageActivation.
+             Language id is "PyPortable" (unique). -->
+        <fileType
+            name="Python File"
+            language="PyPortable"
+            implementationClass="io.genai.python.lang.PyFileType"
+            fieldName="INSTANCE"/>
+        <lang.syntaxHighlighterFactory
+            language="PyPortable"
+            implementationClass="io.genai.python.lang.PySyntaxHighlighterFactory"/>
+        <lang.parserDefinition
+            language="PyPortable"
+            implementationClass="io.genai.python.lang.PyParserDefinition"/>
+
+        <postStartupActivity implementation="io.genai.python.lang.PyLanguageActivation"/>
+
+        <configurationType implementation="io.genai.python.run.PyRunConfigurationType"/>
+        <runConfigurationProducer implementation="io.genai.python.run.PyRunConfigurationProducer"/>
+        <!-- Green ▶ gutter marker at the top of every .py file. -->
+        <runLineMarkerContributor
+            language="PyPortable"
+            implementationClass="io.genai.python.run.PyRunLineMarkerContributor"/>
+
+        <applicationConfigurable
+            parentId="language"
+            id="io.genai.python.sdks"
+            displayName="Python Portable"
+            instance="io.genai.python.settings.PyConfigurable"/>
+
+        <editorNotificationProvider implementation="io.genai.python.notify.PySetupNotificationProvider"/>
+        <editorNotificationProvider implementation="io.genai.python.notify.PyCodeIntelligenceNotificationProvider"/>
+    </extensions>
+
+    <actions>
+        <!-- Grouped under a greyed "Python Portable" header (a labeled separator), rendered
+             inline (popup=false) in Tools and the Project-view right-click menu. -->
+        <group id="io.genai.python.PyPortableActions" popup="false">
+            <separator text="Python Portable"/>
+            <action
+                id="io.genai.python.RunPip"
+                class="io.genai.python.tools.RunPipAction"
+                text="Run pip…"
+                description="Run a pip command using the portable Python interpreter"
+                icon="/icons/python.svg"/>
+            <action
+                id="io.genai.python.SetupVenv"
+                class="io.genai.python.tools.SetupVenvAction"
+                text="Install Requirements with venv…"
+                description="Create a virtual environment with the portable Python and pip install -r requirements.txt"
+                icon="/icons/python.svg"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </group>
+    </actions>
+</idea-plugin>

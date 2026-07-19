@@ -1,0 +1,21 @@
+<idea-plugin>
+    <!-- Optional Python code-intelligence layer. Loaded only when the LSP4IJ plugin is present
+         (declared via <depends optional config-file="lsp.xml"> in plugin.xml). Registers a
+         pylsp-backed language server with LSP4IJ and maps it to our PyPortable file type, so it
+         activates only where our file type owns .py (not where official Python support exists). -->
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server
+            id="pythonPortable"
+            name="Python (Portable)"
+            factoryClass="io.genai.python.lsp.PyLanguageServerFactory">
+            <description><![CDATA[
+                Python completion, navigation and diagnostics via pylsp (python-lsp-server),
+                running on the portable Python interpreter. Fully local and offline.
+            ]]></description>
+        </server>
+        <!-- languageId MUST be "python": pylsp ignores files whose LSP languageId isn't "python".
+             Our IntelliJ language id is "PyPortable" (unique, to coexist with official Python
+             support), so without this override LSP4IJ would send languageId="pyportable". -->
+        <languageMapping language="PyPortable" serverId="pythonPortable" languageId="python"/>
+    </extensions>
+</idea-plugin>
