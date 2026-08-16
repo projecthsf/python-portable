@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>io.genai.python</id>
     <name>Python Portable</name>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <vendor url="https://genai.io.vn/" email="contact@genai.io.vn">GenAI</vendor>
 
     <description><![CDATA[
@@ -34,6 +34,16 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <b>0.1.1</b>
+        <ul>
+          <li><b>.py files are recognised right away.</b> Syntax highlighting and the ▶ gutter
+              marker now apply the moment a <code>.py</code> file is opened, instead of after the
+              first project startup pass.</li>
+          <li><b>Cleanly steps aside for official Python support.</b> When the Python or Python
+              Community Edition plugin is installed, this plugin no longer loads at all, so there
+              is no chance of it competing for <code>.py</code> files. Everywhere else it works
+              exactly as before.</li>
+        </ul>
         <b>0.1.0</b>
         <ul>
           <li>Initial release.</li>
@@ -50,6 +60,14 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
 
+    <!-- Where official Python support exists (PyCharm, or any IDE with the Python / Python
+         Community Edition plugin installed) we don't load at all. That lets the <fileType> below
+         claim `.py` statically without ever racing the official plugin for the extension — see
+         ConflictingFileTypeMappingTracker, which would otherwise hand `.py` to whichever plugin
+         registered last, and warn the user about it. -->
+    <incompatible-with>PythonCore</incompatible-with>
+    <incompatible-with>Pythonid</incompatible-with>
+
     <!-- Optional: Python code intelligence via LSP4IJ + pylsp. Loads only when LSP4IJ is
          installed, so the core plugin (run a .py file, highlighting, portable interpreters) stays
          dependency-free and works on every IDE. -->
@@ -58,15 +76,19 @@
     <extensions defaultExtensionNs="com.intellij">
         <sdkType implementation="io.genai.python.sdk.PySdkType"/>
 
-        <!-- File type + highlighting. No `extensions=` on purpose: we must NOT statically claim
-             .py, or we would clash with the official Python plugin. The .py extension is bound at
-             runtime, only where no official Python support exists — see PyLanguageActivation.
-             Language id is "PyPortable" (unique). -->
+        <!-- File type + highlighting. `extensions=` is declared statically for two reasons:
+             .py is recognised on first open (no startup pass needed), and JetBrains Marketplace
+             indexes this attribute — it is the ONLY input to the "plugin recommended for *.py"
+             suggestion the IDE shows on an unknown file type. Safe to claim it because
+             <incompatible-with> above keeps us out of every IDE that has official Python support.
+             PyLanguageActivation still binds .py at runtime as a fallback; re-associating an
+             extension we already own is a no-op. Language id is "PyPortable" (unique). -->
         <fileType
             name="Python File"
             language="PyPortable"
             implementationClass="io.genai.python.lang.PyFileType"
-            fieldName="INSTANCE"/>
+            fieldName="INSTANCE"
+            extensions="py"/>
         <lang.syntaxHighlighterFactory
             language="PyPortable"
             implementationClass="io.genai.python.lang.PySyntaxHighlighterFactory"/>
